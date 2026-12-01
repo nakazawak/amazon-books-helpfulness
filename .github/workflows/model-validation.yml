@@ -1,7 +1,7 @@
 name: Books modeling validation
 on:
   push:
-    branches: [koji-modeling]
+    branches: [main, koji-modeling]
     paths: ['train.py', '.github/workflows/model-validation.yml']
 permissions:
   contents: read
