@@ -29,12 +29,13 @@ Across 8,898,041 source rows, 1,506,724 reviews qualified (16.93%). Of those, 82
 
 To reproduce the figures and counts, start `jupyter lab workbook.ipynb` from the repo root and run through section 2. The default scans the full dataset and saves `outputs/steven-eda.png` and `outputs/steven-eda.json`. Setting `MAX_LINES = 100_000` sends the quick check to `outputs/prefix-100000/`. Section 2 also shows how raising the minimum vote count affects coverage and class balance.
 
-## Starter experiment
+## Modeling experiment
 
 - Deduplicate sampled reviews by normalized text before splitting.
 - Use the same stratified 70/15/15 train, validation, and test split for every model. Fit preprocessing and models on the training set.
-- Compare a majority-class baseline, logistic regression on rating and review length, and logistic regression with TF-IDF plus the same numeric features.
-- Report positive-class F1, balanced error rate, and ROC AUC. Use validation while making modeling decisions. Run `python train.py --test` after fixing the protocol and model choices.
+- Compare the majority class, numeric logistic regression, numeric gradient boosting, text-only TF-IDF logistic regression, and two models that combine text with rating and length. The first combined model uses raw numeric features. The second log-scales character and word counts and gives each star rating its own coefficient.
+- Section 3 builds its tables from the current experiment, including differences for text versus text plus numeric features and for the two encodings. It checks the encoding change in three folds drawn from the training split. [Model comparison](workbook.ipynb)
+- Use balanced error rate as the primary validation metric and report positive-class F1 and ROC AUC alongside it. Fix the final model and decision rule before running `python train.py --test` for the held-out report.
 - Interpret results for reviews that received at least five votes. This split can include the same book or reviewer on both sides. Use a split grouped by book ID as a follow-up if the team wants to measure generalization to unseen books.
 
 ## Team plan
@@ -42,7 +43,7 @@ To reproduce the figures and counts, start `jupyter lab workbook.ipynb` from the
 | Owner | First work item | Deliverable |
 | --- | --- | --- |
 | Steven | Data and exploratory analysis | Eligibility counts, label balance, and plots of vote count, rating, and text length |
-| Koji | Modeling | Compare text-only TF-IDF with the starter models, then try gradient boosting on numeric features |
+| Koji | Modeling | Compare text and numeric features, linear and boosted models, and the two length and star encodings in section 3 |
 | Andre | Evaluation and related work | Summarize metrics and errors, compare with prior work, and assemble the notebook and video outline |
 
 Use branches and pull requests for each work item. Agree on the sample size, seed, and split protocol before comparing metrics. Each teammate can own the corresponding section of the notebook and presentation.

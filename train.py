@@ -7,12 +7,13 @@ from pathlib import Path
 import numpy as np
 from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import balanced_accuracy_score, f1_score, roc_auc_score
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
 from data_loader import load_sample
 
@@ -27,6 +28,20 @@ def features(reviews):
     )
 
 
+def text_vectorizer():
+    return TfidfVectorizer(
+        ngram_range=(1, 2),
+        min_df=1,
+        max_features=40_000,
+        token_pattern=r"(?u)\b\w+\b",
+        sublinear_tf=True,
+    )
+
+
+def log_lengths(lengths):
+    return np.log1p(np.asarray(lengths, dtype=float))
+
+
 def make_models():
     numeric_columns = [1, 2, 3]
     return {
@@ -35,16 +50,26 @@ def make_models():
             ColumnTransformer([("numeric", StandardScaler(), numeric_columns)]),
             LogisticRegression(max_iter=1000),
         ),
+        "tfidf_text_logistic": make_pipeline(
+            ColumnTransformer([("text", text_vectorizer(), 0)], sparse_threshold=1.0),
+            LogisticRegression(max_iter=1000),
+        ),
+        "numeric_gradient_boosting": make_pipeline(
+            ColumnTransformer([("numeric", "passthrough", numeric_columns)]),
+            HistGradientBoostingClassifier(max_iter=100, max_leaf_nodes=15, random_state=42),
+        ),
         "tfidf_metadata_logistic": make_pipeline(
             ColumnTransformer([
-                ("text", TfidfVectorizer(
-                    ngram_range=(1, 2),
-                    min_df=1,
-                    max_features=40_000,
-                    token_pattern=r"(?u)\b\w+\b",
-                    sublinear_tf=True,
-                ), 0),
+                ("text", text_vectorizer(), 0),
                 ("numeric", StandardScaler(), numeric_columns),
+            ], sparse_threshold=1.0),
+            LogisticRegression(max_iter=1000),
+        ),
+        "tfidf_log_length_stars": make_pipeline(
+            ColumnTransformer([
+                ("text", text_vectorizer(), 0),
+                ("lengths", make_pipeline(FunctionTransformer(log_lengths), StandardScaler()), [1, 2]),
+                ("stars", OneHotEncoder(handle_unknown="ignore"), [3]),
             ], sparse_threshold=1.0),
             LogisticRegression(max_iter=1000),
         ),
@@ -69,6 +94,11 @@ def split_reviews(reviews, seed=42):
 
 def run_experiment(path, sample_size=20_000, seed=42, max_lines=None, evaluate_test=False):
     reviews, counts = load_sample(path, sample_size, seed, max_lines)
+    return evaluate_reviews(reviews, counts, seed=seed, max_lines=max_lines, evaluate_test=evaluate_test)
+
+
+def evaluate_reviews(reviews, counts, *, seed=42, max_lines=None, evaluate_test=False):
+    """Score the models on an existing sample, including one prepared by the EDA."""
     train, validation, test = split_reviews(reviews, seed)
     evaluation = test if evaluate_test else validation
     train_x, train_y = features(train), [review.label for review in train]
