@@ -51,8 +51,8 @@ def make_models():
     }
 
 
-def run_experiment(path, sample_size=20_000, seed=42, max_lines=None, evaluate_test=False):
-    reviews, counts = load_sample(path, sample_size, seed, max_lines)
+def split_reviews(reviews, seed=42):
+    """Use identical stratified partitions for the EDA and the starter models."""
     labels = [review.label for review in reviews]
     if len(labels) < 20 or min(sum(labels), len(labels) - sum(labels)) < 10:
         raise ValueError("Need at least 10 examples per class after filtering. Scan more reviews.")
@@ -64,6 +64,12 @@ def run_experiment(path, sample_size=20_000, seed=42, max_lines=None, evaluate_t
         holdout, test_size=0.50, random_state=seed,
         stratify=[review.label for review in holdout],
     )
+    return train, validation, test
+
+
+def run_experiment(path, sample_size=20_000, seed=42, max_lines=None, evaluate_test=False):
+    reviews, counts = load_sample(path, sample_size, seed, max_lines)
+    train, validation, test = split_reviews(reviews, seed)
     evaluation = test if evaluate_test else validation
     train_x, train_y = features(train), [review.label for review in train]
     eval_x, eval_y = features(evaluation), [review.label for review in evaluation]
@@ -83,7 +89,7 @@ def run_experiment(path, sample_size=20_000, seed=42, max_lines=None, evaluate_t
         "seed": seed,
         "max_lines": max_lines,
         **counts,
-        "positive_rate": sum(labels) / len(labels),
+        "positive_rate": sum(review.label for review in reviews) / len(reviews),
         "split_sizes": {"train": len(train), "validation": len(validation), "test": len(test)},
         "evaluated_on": "test" if evaluate_test else "validation",
         "models": results,

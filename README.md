@@ -1,6 +1,8 @@
 # Can we predict helpful Amazon book reviews?
 
-CSE 158 / 258 Assignment 2. Given the text and star rating available when an Amazon Books review is posted, predict whether at least 80% of its eventual votes are helpful. The analysis includes only reviews with at least five total votes. In the dataset, `helpful` stores `[helpful votes, total votes]`. Vote counts define eligibility and labels and are excluded from model inputs.
+CSE 158 / 258 Assignment 2. Given the text and star rating available when an Amazon Books review is posted, predict whether at least 80% of its votes were helpful at the dataset snapshot. The analysis includes only reviews with at least five total votes. In the dataset, `helpful` stores `[helpful votes, total votes]`. Vote counts define eligibility and labels and are excluded from model inputs.
+
+**Use only the 2014 Amazon Books 5-core review file, `reviews_Books_5.json.gz`.** It contains both vote counts. For example, four helpful votes out of five qualify as positive, while four out of ten fall below our threshold. [Dataset and field definitions](https://cseweb.ucsd.edu/~jmcauley/datasets/amazon/links.html) · [Team context and results](context.md)
 
 ## Quick start
 
@@ -20,6 +22,12 @@ python train.py --max-lines 100000
 The source is the [legacy Amazon Books 5-core dataset](https://cseweb.ucsd.edu/~jmcauley/datasets/amazon/links.html) with 8,898,041 reviews. The 5-core file has review text and both vote counts. The documented schema has no verified-purchase field. Keep the compressed download in `data/`, which Git ignores.
 
 For final experiments, run `python train.py` to scan the full file and sample up to 20,000 eligible rows with seed 42. Sampling holds only the requested number of reviews in memory. The quick run scans the first 100,000 lines, so use it to check the setup and record final results using the full scan.
+
+## Steven’s data and exploratory analysis
+
+Across 8,898,041 source rows, 1,506,724 reviews qualified (16.93%). Of those, 825,204 met the 80% helpfulness threshold (54.77%). In the first 100,000 rows, 24.87% qualified and 47.80% of eligible reviews were positive. The team’s 20,000-row sample draws from the full file. Section 2 also compares vote counts, star ratings, and review lengths and checks the association between length and helpfulness within each star rating. [Open the workbook](workbook.ipynb)
+
+To reproduce the figures and counts, start `jupyter lab workbook.ipynb` from the repo root and run through section 2. The default scans the full dataset and saves `outputs/steven-eda.png` and `outputs/steven-eda.json`. Setting `MAX_LINES = 100_000` sends the quick check to `outputs/prefix-100000/`. Section 2 also shows how raising the minimum vote count affects coverage and class balance.
 
 ## Starter experiment
 

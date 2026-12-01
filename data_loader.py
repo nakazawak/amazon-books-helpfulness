@@ -3,9 +3,18 @@
 import gzip
 import json
 import random
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from itertools import islice
 from pathlib import Path
+
+
+MINIMUM_VOTES = 5
+
+
+def helpful_label(helpful: int, total: int) -> int:
+    """A review is positive when at least four fifths of its votes are helpful."""
+    return int(5 * helpful >= 4 * total)
 
 
 @dataclass(frozen=True)
@@ -21,8 +30,15 @@ def load_sample(
     sample_size: int,
     seed: int,
     max_lines: int | None = None,
+    *,
+    observe_review: Callable[[str, float, int, int], None] | None = None,
+    observe_sample: Callable[[Sequence[Review]], None] | None = None,
 ) -> tuple[list[Review], dict[str, int]]:
-    """Uniformly sample eligible source rows using bounded memory."""
+    """Uniformly sample eligible source rows using bounded memory.
+
+    Optional EDA callbacks see each valid nonblank (text, rating, helpful, total)
+    record and then the finished reservoir before normalized-text deduplication.
+    """
     if sample_size < 1 or (max_lines is not None and max_lines < 1):
         raise ValueError("Sample size and scan limit must be positive.")
 
@@ -54,7 +70,11 @@ def load_sample(
                 counts["skipped_invalid"] += 1
                 continue
 
-            if total < 5 or not text.strip():
+            if not text.strip():
+                continue
+            if observe_review is not None:
+                observe_review(text, float(rating), helpful, total)
+            if total < MINIMUM_VOTES:
                 continue
 
             counts["eligible"] += 1
@@ -65,11 +85,14 @@ def load_sample(
             if index >= sample_size:
                 continue
 
-            review = Review(book_id, text, float(rating), int(5 * helpful >= 4 * total))
+            review = Review(book_id, text, float(rating), helpful_label(helpful, total))
             if index == len(sample):
                 sample.append(review)
             else:
                 sample[index] = review
+
+    if observe_sample is not None:
+        observe_sample(tuple(sample))
 
     unique = {}
     for review in sample:
