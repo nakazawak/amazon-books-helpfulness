@@ -97,23 +97,30 @@ def run_experiment(path, sample_size=20_000, seed=42, max_lines=None, evaluate_t
     return evaluate_reviews(reviews, counts, seed=seed, max_lines=max_lines, evaluate_test=evaluate_test)
 
 
-def evaluate_reviews(reviews, counts, *, seed=42, max_lines=None, evaluate_test=False):
-    """Score the models on an existing sample, including one prepared by the EDA."""
-    train, validation, test = split_reviews(reviews, seed)
-    evaluation = test if evaluate_test else validation
+def fit_and_score_models(train, evaluation):
     train_x, train_y = features(train), [review.label for review in train]
     eval_x, eval_y = features(evaluation), [review.label for review in evaluation]
 
     results = {}
+    outputs = {}
     for name, model in make_models().items():
         model.fit(train_x, train_y)
         predictions = model.predict(eval_x)
         probabilities = model.predict_proba(eval_x)[:, 1]
+        outputs[name] = {"predictions": predictions, "probabilities": probabilities}
         results[name] = {
             "f1": float(f1_score(eval_y, predictions, zero_division=0)),
             "balanced_error_rate": float(1 - balanced_accuracy_score(eval_y, predictions)),
             "roc_auc": float(roc_auc_score(eval_y, probabilities)),
         }
+    return results, outputs
+
+
+def evaluate_reviews(reviews, counts, *, seed=42, max_lines=None, evaluate_test=False):
+    """Score the models on an existing sample, including one prepared by the EDA."""
+    train, validation, test = split_reviews(reviews, seed)
+    evaluation = test if evaluate_test else validation
+    results, _ = fit_and_score_models(train, evaluation)
 
     return {
         "seed": seed,
