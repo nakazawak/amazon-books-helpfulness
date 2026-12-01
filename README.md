@@ -33,9 +33,9 @@ For final experiments, run `python train.py` to scan the full file and sample up
 
 | Owner | First work item | Deliverable |
 | --- | --- | --- |
-| Teammate 1 | Data and exploratory analysis | Eligibility counts, label balance, and plots of vote count, rating, and text length |
-| Teammate 2 | Modeling | Compare text-only TF-IDF with the starter models, then try gradient boosting on numeric features |
-| Teammate 3 | Evaluation and related work | Summarize metrics and errors, compare with prior work, and assemble the notebook and video outline |
+| Steven | Data and exploratory analysis | Eligibility counts, label balance, and plots of vote count, rating, and text length |
+| Koji | Modeling | Compare text-only TF-IDF with the starter models, then try gradient boosting on numeric features |
+| Andre | Evaluation and related work | Summarize metrics and errors, compare with prior work, and assemble the notebook and video outline |
 
 Use branches and pull requests for each work item. Agree on the sample size, seed, and split protocol before comparing metrics. Each teammate can own the corresponding section of the notebook and presentation.
 
