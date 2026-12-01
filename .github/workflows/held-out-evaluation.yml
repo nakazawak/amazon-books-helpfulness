@@ -1,0 +1,47 @@
+name: Held-out Books evaluation
+on:
+  push:
+    branches: [presentation-evaluation]
+    paths: ['.github/workflows/held-out-evaluation.yml']
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: curl --fail --location --retry 3 https://snap.stanford.edu/data/amazon/productGraph/categoryFiles/reviews_Books_5.json.gz -o data/reviews_Books_5.json.gz
+      - name: Evaluate the model selected on validation
+        run: |
+          echo '~~~json' >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          from pathlib import Path
+          import json
+          from sklearn.metrics import balanced_accuracy_score, f1_score, roc_auc_score, confusion_matrix
+          from train import load_sample, features, split_reviews, make_models
+          
+          reviews, _ = load_sample(Path('data/reviews_Books_5.json.gz'), 20000, 42, None)
+          train, _, test = split_reviews(reviews, 42)
+          model = make_models()['tfidf_log_length_stars']
+          model.fit(features(train), [r.label for r in train])
+          x = features(test)
+          y = [r.label for r in test]
+          pred = model.predict(x)
+          probs = model.predict_proba(x)[:, 1]
+          examples = {}
+          for name, truth, choice in [('false_positive', 0, 1), ('false_negative', 1, 0)]:
+              candidates = [i for i, (a,b) in enumerate(zip(y,pred)) if a == truth and b == choice]
+              i = min(candidates, key=lambda i: abs(float(probs[i]) - .5))
+              r = test[i]
+              examples[name] = {'row': i, 'stars': float(r.rating), 'words': len(r.text.split()), 'probability': float(probs[i])}
+          print(json.dumps({'review_count':len(test), 'f1':f1_score(y,pred), 'ber':1-balanced_accuracy_score(y,pred), 'auc':roc_auc_score(y,probs), 'confusion':confusion_matrix(y,pred,labels=[0,1]).tolist(), 'examples':examples},indent=2))
+          PY
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
