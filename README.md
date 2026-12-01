@@ -35,7 +35,7 @@ To reproduce the figures and counts, start `jupyter lab workbook.ipynb` from the
 - Use the same stratified 70/15/15 train, validation, and test split for every model. Fit preprocessing and models on the training set.
 - Compare the majority class, numeric logistic regression, numeric gradient boosting, text-only TF-IDF logistic regression, and two models that combine text with rating and length. The first combined model uses raw numeric features. The second log-scales character and word counts and gives each star rating its own coefficient.
 - Section 3 builds its tables from the current experiment, including differences for text versus text plus numeric features and for the two encodings. It checks the encoding change in three folds drawn from the training split. [Model comparison](workbook.ipynb)
-- Use balanced error rate as the primary validation metric and report positive-class F1 and ROC AUC alongside it. The log-length and star-indicator model is the fixed candidate for the held-out evaluation.
+- Use balanced error rate as the primary validation metric and report positive-class F1 and ROC AUC alongside it. The log-length and star-indicator model won on the full-file validation split with 20,000 sampled reviews and seed 42. Quick runs report their own validation rankings and evaluate this same frozen candidate in section 4.
 - Section 4 scores all six models on the held-out test split. It reports a paired book-level bootstrap, confusion matrix, ROC curves, and errors by length, rating, and book overlap.
 - Interpret results for reviews that received at least five votes. The unseen-book subgroup in section 4 is not a separate book-level split. Section 5 compares the findings with prior research and discusses the limits of the voting labels.
 
@@ -56,7 +56,7 @@ Run the full workbook with `MAX_LINES = None` before exporting. From the activat
 ```bash
 python -m unittest -v test_evaluation
 jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 workbook.ipynb
-jupyter nbconvert --to html workbook.ipynb
+jupyter nbconvert --to html --template classic workbook.ipynb
 ```
 
 Submit `workbook.html` and a one-line `video_url.txt` with the link to the approximately 20-minute presentation. The peer grading report is due in the later peer grading assignment. The HTML export and raw dataset are local files, not tracked in Git.
