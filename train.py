@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import balanced_accuracy_score, f1_score, roc_auc_score
@@ -27,6 +28,16 @@ def features(reviews):
     )
 
 
+def text_vectorizer():
+    return TfidfVectorizer(
+        ngram_range=(1, 2),
+        min_df=1,
+        max_features=40_000,
+        token_pattern=r"(?u)\b\w+\b",
+        sublinear_tf=True,
+    )
+
+
 def make_models():
     numeric_columns = [1, 2, 3]
     return {
@@ -35,15 +46,17 @@ def make_models():
             ColumnTransformer([("numeric", StandardScaler(), numeric_columns)]),
             LogisticRegression(max_iter=1000),
         ),
+        "tfidf_text_logistic": make_pipeline(
+            ColumnTransformer([("text", text_vectorizer(), 0)], sparse_threshold=1.0),
+            LogisticRegression(max_iter=1000),
+        ),
+        "numeric_gradient_boosting": make_pipeline(
+            ColumnTransformer([("numeric", "passthrough", numeric_columns)]),
+            HistGradientBoostingClassifier(max_iter=100, max_leaf_nodes=15, random_state=42),
+        ),
         "tfidf_metadata_logistic": make_pipeline(
             ColumnTransformer([
-                ("text", TfidfVectorizer(
-                    ngram_range=(1, 2),
-                    min_df=1,
-                    max_features=40_000,
-                    token_pattern=r"(?u)\b\w+\b",
-                    sublinear_tf=True,
-                ), 0),
+                ("text", text_vectorizer(), 0),
                 ("numeric", StandardScaler(), numeric_columns),
             ], sparse_threshold=1.0),
             LogisticRegression(max_iter=1000),
